@@ -1,4 +1,4 @@
-# Ghost Command
+# Reverse Chase
 
 A maze chase played from the ghosts' side. Plan a route for each of four ghosts, then take over up to two of them live and catch the runner 3 times.
 
