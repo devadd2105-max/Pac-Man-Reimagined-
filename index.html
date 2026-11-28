@@ -36,7 +36,7 @@ button.primary{background:#2f6df0;border-color:#2f6df0;font-weight:600}
 /* Landscape tablets and laptops: a pad under each thumb, everything on one screen. */
 @media(orientation:landscape) and (min-width:900px){
  main{grid-template-columns:176px minmax(0,1fr) 176px;grid-template-areas:"head head head" "pad0 board pad1" "pad0 msg pad1" "cards cards cards" "boost boost boost"}
- #board{max-width:max(480px,calc((100vh - 315px)*31/17));max-width:max(480px,calc((100dvh - 315px)*31/17))}
+ #board{max-width:max(480px,calc((100vh - 358px)*31/17));max-width:max(480px,calc((100dvh - 358px)*31/17))}
  #slot0,#slot1{align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end}
  .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 6px;align-items:center}
  .card .top{flex-direction:column;margin:0}
@@ -46,6 +46,24 @@ button.primary{background:#2f6df0;border-color:#2f6df0;font-weight:600}
  .boost b{display:none}.boost button{margin:0}
 }
 @media(max-width:720px){#cards{grid-template-columns:repeat(2,1fr)}main{grid-template-columns:1fr 1fr;grid-template-areas:"head head" "board board" "msg msg" "pad0 pad1" "boost boost" "cards cards"}.pad{grid-template-columns:repeat(3,minmax(0,52px))}}
+
+body{min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1b2450 0,#0a0d1c 55%,#05060d 100%) fixed #05060d}
+h1{font:800 22px/1 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;letter-spacing:.16em;background:linear-gradient(90deg,#4dffd2,#4cc3ff 45%,#c58bff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px #4cc3ff66)}
+header span{background:#ffffff0a;border:1px solid #ffffff14;border-radius:999px;padding:4px 11px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#9aa4d0}
+header span b{color:#fff;font-size:14px;margin-left:3px}
+button,select{background:linear-gradient(#232a4d,#171c36);border-color:#454f8a;box-shadow:0 2px 0 #00000070,inset 0 1px 0 #ffffff14;transition:transform .08s,box-shadow .2s}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 0 #ffffff14}
+button.primary{background:linear-gradient(135deg,#3b82ff,#8b5cf6);border-color:#9db8ff;box-shadow:0 0 16px #5b7cff80}
+#board{border:1px solid #6f8cff66;border-radius:14px;box-shadow:0 0 0 4px #0d1128,0 0 28px #4c6bff59;background:#060814}
+.card{background:linear-gradient(160deg,#141a33,#0c1022);border-color:#ffffff17;border-radius:14px}
+.card.sel{background:linear-gradient(160deg,#1d2547,#10152b);border-color:var(--c);box-shadow:inset 0 0 18px #ffffff10}
+.card.on{border-color:var(--c);box-shadow:0 0 16px var(--c),inset 0 0 14px #ffffff12}
+.card canvas.mini{border-radius:8px;background:#060814}
+.box{background:linear-gradient(170deg,#171235,#0c0b1f);border-color:#8a63e8aa;border-radius:16px;box-shadow:inset 0 0 22px #8a63e826}
+.box.boost{border-color:#35c47a99}
+.pad button{border-radius:14px;color:#cfc4ff}
+.pad button:active{background:#7b4fd0;box-shadow:0 0 18px #a47dff}
+[data-boost]:not(:disabled){border-color:#35c47a;color:#b9ffd8}
 </style>
 </head>
 <body>
@@ -91,12 +109,12 @@ function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(see
 
 // Carve the left half, mirror it, then remove dead ends so nobody gets stuck.
 const MAPS=[
- {name:'Classic Grid',seed:2026,loops:.18,across:.5,wall:'#18216b'},
- {name:'Long Halls',seed:41,loops:.12,across:.85,wall:'#0f5a4a'},
- {name:'Tower Blocks',seed:97,loops:.15,across:.15,wall:'#4a2670'},
- {name:'Open Plaza',seed:314,loops:.22,across:.5,wall:'#6b3a14',plaza:true},
- {name:'Ring Roads',seed:555,loops:.5,across:.55,wall:'#14506b'},
- {name:'Tight Corners',seed:8080,loops:0,across:.5,wall:'#6b1832'}];
+ {name:'Classic Grid',seed:2026,loops:.18,across:.5,wall:'#5b7cff'},
+ {name:'Long Halls',seed:41,loops:.12,across:.85,wall:'#2fe0b0'},
+ {name:'Tower Blocks',seed:97,loops:.15,across:.15,wall:'#b57bff'},
+ {name:'Open Plaza',seed:314,loops:.22,across:.5,wall:'#ffab4a',plaza:true},
+ {name:'Ring Roads',seed:555,loops:.5,across:.55,wall:'#3fd0ff'},
+ {name:'Tight Corners',seed:8080,loops:0,across:.5,wall:'#ff5c8a'}];
 function makeMaze(map){
  const {seed,loops,across,plaza}=map, r=rng(seed), wall=new Uint8Array(W*H).fill(1);
  const open=(x,y)=>{wall[K(x,y)]=0;wall[K(W-1-x,y)]=0};
@@ -439,48 +457,122 @@ function drawRunner(c,x,y,s){
  c.fillRect(x-s*.03,y-s*.44,s*.06,s*.18);c.beginPath();c.arc(x,y-s*.44,s*.07,0,7);c.fill();
  c.fillStyle='#0b0d17';c.fillRect(x-s*.2,y-s*.12,s*.12,s*.12);c.fillRect(x+s*.08,y-s*.12,s*.12,s*.12);c.fillRect(x-s*.18,y+s*.14,s*.36,s*.07);
 }
-function drawWalls(c,t){
+// Walls are drawn once per map into a cached layer, so the glow costs nothing per frame.
+const wallCache=new Map();
+function wallLayer(t){
+ const key=S.map+':'+t;
+ if(wallCache.has(key))return wallCache.get(key);
+ const color=MAPS[S.map].wall, cv=document.createElement('canvas');cv.width=W*t;cv.height=H*t;
+ const c=cv.getContext('2d');
+ const shape=(inset,fill)=>{
+  c.fillStyle=fill;
+  for(let k=0;k<W*H;k++)if(S.wall[k]){
+   const x=X(k),y=Y(k),i=t*inset,w=t-2*i;
+   c.beginPath();c.roundRect(x*t+i,y*t+i,w,w,w*.3);c.fill();
+   if(x+1<W&&S.wall[K(x+1,y)])c.fillRect(x*t+t*.5,y*t+i,t,w);
+   if(y+1<H&&S.wall[K(x,y+1)])c.fillRect(x*t+i,y*t+t*.5,w,t);
+  }
+ };
+ c.fillStyle='#060814';c.fillRect(0,0,cv.width,cv.height);
+ c.shadowColor=color;c.shadowBlur=t*.45;shape(.12,color);c.shadowBlur=0;
+ shape(.2,'#0b0f24');
+ c.globalAlpha=.16;shape(.2,color);
+ // Circuit traces and solder points inside the walls.
+ c.globalAlpha=.6;c.fillStyle=color;
  for(let k=0;k<W*H;k++)if(S.wall[k]){
-  c.fillStyle=MAPS[S.map].wall;c.fillRect(X(k)*t+t*.1,Y(k)*t+t*.1,t*.8,t*.8);
-  for(const [dx,dy] of [[1,0],[0,1]]){const x=X(k)+dx,y=Y(k)+dy;
-   if(x<W&&y<H&&S.wall[K(x,y)])c.fillRect(X(k)*t+t*.1+dx*t*.5,Y(k)*t+t*.1+dy*t*.5,t*.8,t*.8)}
+  const x=X(k),y=Y(k),cx=(x+.5)*t,cy=(y+.5)*t;
+  if(x+1<W&&S.wall[K(x+1,y)])c.fillRect(cx,cy-t*.025,t,t*.05);
+  else if(y+1<H&&S.wall[K(x,y+1)])c.fillRect(cx-t*.025,cy,t*.05,t);
+  if((x*7+y*3)%5===0){c.beginPath();c.arc(cx,cy,t*.09,0,7);c.fill()}
  }
+ wallCache.set(key,cv);return cv;
 }
+function drawWalls(c,t){c.drawImage(wallLayer(t),0,0)}
 function drawLoop(c,t,loop,color,width,offset){
  if(loop.length<2)return;
  c.strokeStyle=color;c.lineWidth=width;c.lineJoin=c.lineCap='round';c.beginPath();
  loop.forEach((k,i)=>c[i?'lineTo':'moveTo']((X(k)+.5)*t+offset,(Y(k)+.5)*t+offset));
  c.closePath();c.stroke();
 }
+// Soft halo, used under characters and power cells.
+function glow(c,x,y,r,color,alpha){
+ const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,color+'00');
+ c.save();c.globalAlpha=alpha;c.globalCompositeOperation='lighter';c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.restore();
+}
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let sparks=[], trails=GHOSTS.map(()=>[]), clock=0;
+function burst(x,y,color){
+ if(!calm)for(let i=0;i<36;i++){const a=Math.random()*7,v=40+Math.random()*190;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.4+Math.random()*.5,color})}
+}
+function effects(dt){
+ clock+=dt;
+ for(const p of sparks){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}
+ sparks=sparks.filter(p=>p.life>0);
+}
+function banner(){
+ if(!S.over)return;
+ const w=board.width,h=board.height;
+ ctx.fillStyle='#05060dc4';ctx.fillRect(0,0,w,h);
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle=S.over==='win'?'#4dffd2':'#ff5c8a';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=26;
+ ctx.font='800 64px ui-rounded,system-ui,sans-serif';ctx.fillText(S.over==='win'?'RUNNER CAPTURED':'RUNNER ESCAPED',w/2,h/2-28);
+ ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.font='600 28px system-ui';ctx.fillText('Score '+S.score,w/2,h/2+38);
+ ctx.textBaseline='alphabetic';
+}
 function draw(){
- ctx.fillStyle='#000';ctx.fillRect(0,0,board.width,board.height);
  drawWalls(ctx,T);
- for(const k of S.sealed){ctx.fillStyle='#d8433b';ctx.fillRect(X(k)*T+2,Y(k)*T+2,T-4,T-4)}
- ctx.fillStyle='#f4f1e6';
- for(const k of S.pellets){ctx.beginPath();ctx.arc((X(k)+.5)*T,(Y(k)+.5)*T,S.power.has(k)?T*.26:T*.09,0,7);ctx.fill()}
+ // Sealed tiles: a striped firewall.
+ for(const k of S.sealed){
+  const x=X(k)*T,y=Y(k)*T;ctx.save();ctx.beginPath();ctx.roundRect(x+2,y+2,T-4,T-4,6);ctx.clip();
+  ctx.fillStyle='#ff3d5a40';ctx.fillRect(x,y,T,T);ctx.strokeStyle='#ff5c72';ctx.lineWidth=4;
+  const shift=calm?0:(clock*18)%12;
+  for(let i=-T;i<T*2;i+=12){ctx.beginPath();ctx.moveTo(x+i+shift,y+T);ctx.lineTo(x+i+shift+T,y);ctx.stroke()}
+  ctx.restore();
+ }
+ // Dots are data bits; power cells pulse.
+ const pulse=calm?1:1+Math.sin(clock*5)*.14;
+ for(const k of S.pellets){
+  const x=(X(k)+.5)*T,y=(Y(k)+.5)*T;
+  if(S.power.has(k)){glow(ctx,x,y,T*.8,'#ffe27a',.7);ctx.fillStyle='#ffe27a'}else ctx.fillStyle='#aab8ff';
+  const r=S.power.has(k)?T*.3*pulse:T*.11;
+  ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.fill();
+ }
  S.ghosts.forEach((g,i)=>{
   ctx.globalAlpha=phase==='plan'?(i===selected?1:.35):.2;
   drawLoop(ctx,T,g.loop,GHOSTS[i].color,phase==='plan'&&i===selected?6:3,(i-1.5)*3);
  });
  ctx.globalAlpha=1;
- const [px,py]=pos(S.runner);drawRunner(ctx,(px+.5)*T,(py+.5)*T,T);
+ const [px,py]=pos(S.runner);
+ glow(ctx,(px+.5)*T,(py+.5)*T,T*1.1,'#b6f23a',.55);drawRunner(ctx,(px+.5)*T,(py+.5)*T,T*1.1);
  S.ghosts.forEach((g,i)=>{
-  const [x,y]=pos(g);ctx.globalAlpha=g.out?.3:1;
-  drawGhost(ctx,(x+.5)*T,(y+.5)*T,T*1.15,GHOSTS[i].color,g.dir,S.fright>0);
+  const [x,y]=pos(g), trail=trails[i], tx=(x+.5)*T, ty=(y+.5)*T;
+  const old=trail[trail.length-1];
+  if(phase==='plan'||(old&&Math.hypot(old[0]-tx,old[1]-ty)>T*2))trail.length=0;
+  if(phase==='play'&&!S.over){trail.push([tx,ty]);if(trail.length>16)trail.shift()}
+  trail.forEach(([a,b],n)=>{ctx.globalAlpha=n/trail.length*.28;ctx.fillStyle=GHOSTS[i].color;ctx.beginPath();ctx.arc(a,b,T*.08+n*.4,0,7);ctx.fill()});
+  ctx.globalAlpha=1;glow(ctx,tx,ty,T*(g.slot>=0?1.5:1.1),GHOSTS[i].color,g.slot>=0?.75:.45);
+  ctx.globalAlpha=g.out?.3:1;
+  const bob=calm?0:Math.sin(clock*6+i*1.7)*1.8;
+  drawGhost(ctx,tx,ty+bob,T*1.2,GHOSTS[i].color,g.dir,S.fright>0);
   if(g.slot>=0){ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('P'+(g.slot+1),(x+.5)*T,y*T-1)}
   ctx.globalAlpha=1;
  });
+ for(const p of sparks){ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.color;ctx.fillRect(p.x-3,p.y-3,6,6)}
+ ctx.globalAlpha=1;banner();
  cards.forEach((el,i)=>{
   const c=el.querySelector('.mini').getContext('2d'), g=S.ghosts[i], [x,y]=pos(g);
-  c.fillStyle='#000';c.fillRect(0,0,W*8,H*8);drawWalls(c,8);
+  drawWalls(c,8);
   drawLoop(c,8,g.loop,GHOSTS[i].color,3,0);
   c.fillStyle=GHOSTS[i].color;c.beginPath();c.arc((x+.5)*8,(y+.5)*8,5,0,7);c.fill();
  });
 }
 function frame(now){
  const dt=Math.min((now-last)/1000||0,.05);last=now;
+ if(phase!=='pause')effects(dt);
  if(phase==='play'&&!S.over){
+  const [rx,ry]=pos(S.runner), caught=S.catches;
   step(S,dt);
+  if(S.catches>caught)burst((rx+.5)*T,(ry+.5)*T,'#b6f23a');
   for(const e of S.events.splice(0))say(e==='catch'?`Caught! ${S.catches} of 3.`:e==='power'?'Power dot! Your ghosts are in danger.':'A ghost was eaten (−200). It returns in 4 seconds.');
   if(S.over){
    sealing=false;
