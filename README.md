@@ -3,7 +3,7 @@
 A maze chase played from the ghosts' side. Plan a route for each of four ghosts, then take over up to two of them live and catch the runner 3 times.
 
 ## Play
-Open `index.html` in a browser. No install or build step.
+Open `index.html` in a browser. No install or build step. On iPad, play in landscape: a control pad sits under each thumb.
 
 1. Pick a map (6 to choose from) and a runner difficulty.
 2. Select a ghost card, then tap or drag on the maze to set its route.
